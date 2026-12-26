@@ -1,0 +1,125 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Withdraw Money — {{ app_name }}{% endblock %}
+
+{% block dash_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banking.css') }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="cb-banking-wrap">
+  <section class="cb-banking-card" aria-label="Withdraw money form">
+    <div class="cb-banking-head">
+      <div class="cb-banking-icon-circle cb-banking-icon-circle--withdraw" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="16 12 12 8 8 12"></polyline>
+          <line x1="12" y1="16" x2="12" y2="8"></line>
+        </svg>
+      </div>
+      <h1 class="cb-banking-title">Withdraw Money</h1>
+      <p class="cb-banking-subtitle">Withdraw funds safely from your account.</p>
+    </div>
+
+    <div class="cb-balance-banner">
+      <div>
+        <span class="cb-balance-banner-label">Available Balance</span>
+        <span class="cb-balance-banner-amount">{{ available_balance }}</span>
+      </div>
+      <span class="cb-balance-banner-acc">{{ current_user.account_number }}</span>
+    </div>
+
+    {% if receipt %}
+      <div class="cb-receipt-box" role="status">
+        <h2 class="cb-receipt-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Withdrawal Successful!
+        </h2>
+        <div class="cb-receipt-meta">
+          <div>
+            <span>Amount Debited</span>
+            <strong>{{ receipt.amount_formatted }}</strong>
+          </div>
+          <div>
+            <span>Updated Balance</span>
+            <strong>{{ receipt.updated_balance }}</strong>
+          </div>
+          <div>
+            <span>Transaction ID</span>
+            <strong>{{ receipt.transaction_id }}</strong>
+          </div>
+          <div>
+            <span>Reference ID</span>
+            <strong>{{ receipt.reference_id }}</strong>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="cb-bank-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('banking.withdraw') }}" data-single-submit novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+
+      <div class="mb-3">
+        <label for="withdrawAmount" class="cb-form-label">Amount (₹)</label>
+        <div class="cb-bank-input-wrap">
+          <span class="cb-currency-prefix" aria-hidden="true">₹</span>
+          <input
+            id="withdrawAmount"
+            name="amount"
+            type="number"
+            step="0.01"
+            min="0.01"
+            class="cb-bank-input cb-bank-input--currency"
+            placeholder="Enter amount"
+            value="{{ amount_input or '' }}"
+            required
+          >
+        </div>
+        <div class="cb-quick-chips" aria-label="Quick withdrawal amounts">
+          <button type="button" class="cb-chip-btn" data-quick-amount="500" data-target-input="withdrawAmount">₹500</button>
+          <button type="button" class="cb-chip-btn" data-quick-amount="1000" data-target-input="withdrawAmount">₹1,000</button>
+          <button type="button" class="cb-chip-btn" data-quick-amount="2000" data-target-input="withdrawAmount">₹2,000</button>
+          <button type="button" class="cb-chip-btn" data-quick-amount="5000" data-target-input="withdrawAmount">₹5,000</button>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="withdrawDescription" class="cb-form-label">Description (Optional)</label>
+        <input
+          id="withdrawDescription"
+          name="description"
+          type="text"
+          maxlength="140"
+          class="cb-bank-input"
+          placeholder="e.g., ATM cash withdrawal, Personal expense"
+          value="{{ description_input or '' }}"
+        >
+      </div>
+
+      <button type="submit" class="cb-btn-bank-submit" data-loading-text="Processing Withdrawal...">
+        Withdraw Now
+      </button>
+    </form>
+
+    <div class="cb-secure-foot">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <path d="m9 12 2 2 4-4"></path>
+      </svg>
+      <span>Safe &amp; Secure Withdrawal</span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block dash_js %}
+<script src="{{ url_for('static', filename='js/banking.js') }}"></script>
+{% endblock %}

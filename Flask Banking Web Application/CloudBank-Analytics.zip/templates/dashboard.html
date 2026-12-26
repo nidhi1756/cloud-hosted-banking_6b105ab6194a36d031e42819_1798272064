@@ -1,0 +1,190 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">Dashboard</h1>
+    <p class="cb-dash-subtitle">Welcome back, {{ current_user.full_name }}!</p>
+  </div>
+
+  <div class="cb-dash-quick-actions">
+    <a href="{{ url_for('banking.deposit') }}" class="cb-btn-quick-primary">+ Deposit</a>
+    <a href="{{ url_for('banking.transfer') }}" class="cb-btn-quick-outline">Transfer</a>
+  </div>
+</div>
+
+<!-- 4 Overview KPI Cards -->
+<section class="cb-kpi-grid" aria-label="Account overview summary">
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--blue" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+        <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+        <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Balance</div>
+      <div class="cb-kpi-value">{{ total_balance }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">{{ current_user.account_number }}</div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--green" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <polyline points="19 12 12 19 5 12"></polyline>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Deposits</div>
+      <div class="cb-kpi-value">{{ total_deposits }}</div>
+      <div class="cb-kpi-trend {% if deposit_count == 0 %}cb-kpi-trend--neutral{% endif %}">
+        {{ deposit_count }} deposit{{ '' if deposit_count == 1 else 's' }}
+      </div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--red" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"></line>
+        <polyline points="5 12 12 5 19 12"></polyline>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Withdrawals</div>
+      <div class="cb-kpi-value">{{ total_withdrawals }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">
+        {{ withdrawal_count }} withdrawal{{ '' if withdrawal_count == 1 else 's' }}
+      </div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--purple" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Transactions</div>
+      <div class="cb-kpi-value">{{ total_transactions }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">
+        {{ transfer_count }} transfer{{ '' if transfer_count == 1 else 's' }}
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Charts + Recent Transactions -->
+<section class="cb-dash-main-grid">
+  <!-- Left: 6-Month Line Chart & Activity Summary -->
+  <article class="cb-panel-card">
+    <div class="cb-panel-header">
+      <h2 class="cb-panel-title">Your Transactions - Last 6 Months</h2>
+      <a href="{{ url_for('analytics.insights') }}" class="cb-panel-link">Analytics →</a>
+    </div>
+
+    <div class="cb-chart-wrap">
+      <canvas id="cbMonthlyTransactionsChart" aria-label="Monthly transactions line chart"></canvas>
+      {% if not chart_data.has_activity %}
+        <span class="cb-chart-empty-pill">No transactions recorded yet</span>
+      {% endif %}
+    </div>
+
+    <div class="cb-summary-strip" aria-label="Transaction type summaries">
+      <div class="cb-summary-pill">
+        <span class="cb-summary-pill-label">Deposits Summary</span>
+        <span class="cb-summary-pill-value">{{ total_deposits }}</span>
+      </div>
+      <div class="cb-summary-pill">
+        <span class="cb-summary-pill-label">Withdrawals Summary</span>
+        <span class="cb-summary-pill-value">{{ total_withdrawals }}</span>
+      </div>
+      <div class="cb-summary-pill">
+        <span class="cb-summary-pill-label">Transfers Summary</span>
+        <span class="cb-summary-pill-value">{{ total_transfers }}</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- Right: Recent Transactions -->
+  <article class="cb-panel-card">
+    <div class="cb-panel-header">
+      <h2 class="cb-panel-title">Recent Transactions</h2>
+      <a href="{{ url_for('transactions.history') }}" class="cb-panel-link">View All →</a>
+    </div>
+
+    {% if recent_transactions %}
+      <div class="cb-tx-list">
+        {% for tx in recent_transactions %}
+          <div class="cb-tx-item">
+            <div class="cb-tx-left">
+              <div class="cb-tx-icon cb-tx-icon--{{ tx.icon_kind }}" aria-hidden="true">
+                {% if tx.icon_kind == 'deposit' %}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
+                  </svg>
+                {% elif tx.icon_kind == 'withdrawal' %}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
+                  </svg>
+                {% else %}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                  </svg>
+                {% endif %}
+              </div>
+              <div>
+                <div class="cb-tx-type">{{ tx.display_type }}</div>
+                <div class="cb-tx-date">{{ tx.formatted_date }}</div>
+              </div>
+            </div>
+
+            <div class="cb-tx-right">
+              <div class="cb-tx-amount cb-tx-amount--{{ 'credit' if tx.is_credit else 'debit' }}">
+                {{ tx.signed_amount }}
+              </div>
+              <span class="cb-status-badge cb-status-badge--{{ tx.status_class }}">
+                {{ tx.status_label }}
+              </span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="cb-empty-state">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+        </div>
+        <h3 class="cb-empty-title">No transactions yet</h3>
+        <p class="cb-empty-desc">
+          Make a deposit, withdrawal, or transfer to see your recent banking activity here.
+        </p>
+        <a href="{{ url_for('banking.deposit') }}" class="cb-btn-quick-primary">Deposit Money</a>
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+<script id="cbDashboardChartData" type="application/json">{{ chart_data | tojson }}</script>
+{% endblock %}
+
+{% block dash_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}My Profile — {{ app_name }}{% endblock %}
+
+{% block dash_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banking.css') }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">My Profile</h1>
+    <p class="cb-dash-subtitle">Manage your account information</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Profile Overview Card (matching reference) -->
+  <div class="col-lg-6">
+    <section class="cb-panel-card h-100" aria-label="Profile overview">
+      <div class="cb-profile-header-box">
+        <div class="cb-profile-avatar-lg">{{ user_initials }}</div>
+        <div class="flex-grow-1 min-w-0">
+          <h2 class="cb-profile-name">{{ current_user.full_name }}</h2>
+          <p class="cb-profile-email">{{ current_user.email }}</p>
+          <span class="cb-status-badge cb-status-badge--success">{{ current_user.account_status }}</span>
+        </div>
+        <a href="#editProfileCard" id="cbFocusEditProfile" class="cb-btn-quick-outline">Edit Profile</a>
+      </div>
+
+      <div class="cb-profile-rows">
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Full Name</span>
+          <strong class="cb-profile-row-value">{{ current_user.full_name }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Email Address</span>
+          <strong class="cb-profile-row-value">{{ current_user.email }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Phone Number</span>
+          <strong class="cb-profile-row-value">{{ current_user.phone }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Account Number</span>
+          <strong class="cb-profile-row-value cb-tx-id-code">{{ current_user.account_number }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Account Type</span>
+          <strong class="cb-profile-row-value">{{ current_user.account_type }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Account Creation Date</span>
+          <strong class="cb-profile-row-value">{{ account_created_date }}</strong>
+        </div>
+        <div class="cb-profile-row">
+          <span class="cb-profile-row-label">Account Status</span>
+          <span class="cb-status-badge cb-status-badge--success">{{ current_user.account_status }}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right: Edit Profile & Change Password -->
+  <div class="col-lg-6 d-flex flex-column gap-4">
+    <section id="editProfileCard" class="cb-panel-card" aria-label="Edit profile form">
+      <div class="cb-panel-header">
+        <h2 class="cb-panel-title">Edit Profile</h2>
+        <span class="small text-muted">Account ID &amp; balance are read-only</span>
+      </div>
+
+      {% if profile_success %}
+        <div class="cb-receipt-box py-2 px-3 mb-3" role="status">
+          <strong>{{ profile_success }}</strong>
+        </div>
+      {% endif %}
+
+      {% set p_errors = profile_errors or {} %}
+      {% set p_values = profile_values or {} %}
+
+      <form method="POST" action="{{ url_for('profile.update_profile') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label for="profileFullName" class="cb-form-label">Full Name</label>
+          <input
+            id="profileFullName"
+            name="full_name"
+            type="text"
+            class="cb-bank-input"
+            value="{{ p_values.get('full_name', current_user.full_name) }}"
+            required
+          >
+          {% if p_errors.get('full_name') %}
+            <div class="text-danger small mt-1">{{ p_errors.get('full_name') }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="profileEmail" class="cb-form-label">Email Address</label>
+          <input
+            id="profileEmail"
+            name="email"
+            type="email"
+            class="cb-bank-input"
+            value="{{ p_values.get('email', current_user.email) }}"
+            required
+          >
+          {% if p_errors.get('email') %}
+            <div class="text-danger small mt-1">{{ p_errors.get('email') }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="profilePhone" class="cb-form-label">Phone Number</label>
+          <input
+            id="profilePhone"
+            name="phone"
+            type="tel"
+            class="cb-bank-input"
+            value="{{ p_values.get('phone', current_user.phone) }}"
+            required
+          >
+          {% if p_errors.get('phone') %}
+            <div class="text-danger small mt-1">{{ p_errors.get('phone') }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="cb-btn-bank-submit">Save Profile Changes</button>
+      </form>
+    </section>
+
+    <section class="cb-panel-card" aria-label="Change password form">
+      <div class="cb-panel-header">
+        <h2 class="cb-panel-title">Change Password</h2>
+        <span class="small text-muted">Werkzeug secure hashing</span>
+      </div>
+
+      {% if password_success %}
+        <div class="cb-receipt-box py-2 px-3 mb-3" role="status">
+          <strong>{{ password_success }}</strong>
+        </div>
+      {% endif %}
+
+      {% set pw_errors = password_errors or {} %}
+
+      <form method="POST" action="{{ url_for('profile.change_password') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label for="currentPassword" class="cb-form-label">Current Password</label>
+          <div class="cb-bank-input-wrap">
+            <input
+              id="currentPassword"
+              name="current_password"
+              type="password"
+              class="cb-bank-input pe-5"
+              autocomplete="current-password"
+              required
+            >
+            <button type="button" class="cb-inline-eye-btn" data-toggle-password="currentPassword" aria-label="Show current password">Show</button>
+          </div>
+          {% if pw_errors.get('current_password') %}
+            <div class="text-danger small mt-1">{{ pw_errors.get('current_password') }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="newPassword" class="cb-form-label">New Password</label>
+          <div class="cb-bank-input-wrap">
+            <input
+              id="newPassword"
+              name="new_password"
+              type="password"
+              class="cb-bank-input pe-5"
+              autocomplete="new-password"
+              required
+            >
+            <button type="button" class="cb-inline-eye-btn" data-toggle-password="newPassword" aria-label="Show new password">Show</button>
+          </div>
+          {% if pw_errors.get('new_password') %}
+            <div class="text-danger small mt-1">{{ pw_errors.get('new_password') }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="confirmNewPassword" class="cb-form-label">Confirm New Password</label>
+          <div class="cb-bank-input-wrap">
+            <input
+              id="confirmNewPassword"
+              name="confirm_new_password"
+              type="password"
+              class="cb-bank-input pe-5"
+              autocomplete="new-password"
+              required
+            >
+            <button type="button" class="cb-inline-eye-btn" data-toggle-password="confirmNewPassword" aria-label="Show confirm new password">Show</button>
+          </div>
+          {% if pw_errors.get('confirm_new_password') %}
+            <div class="text-danger small mt-1">{{ pw_errors.get('confirm_new_password') }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="cb-btn-bank-submit">Update Password</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block dash_js %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const focusBtn = document.getElementById("cbFocusEditProfile");
+  const nameInput = document.getElementById("profileFullName");
+  if (focusBtn && nameInput) {
+    focusBtn.addEventListener("click", () => {
+      setTimeout(() => nameInput.focus(), 120);
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Notifications — {{ app_name }}{% endblock %}
+
+{% block dash_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banking.css') }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">
+      Notifications
+      {% if unread_count > 0 %}
+        <span class="badge rounded-pill text-bg-primary fs-6 ms-2">{{ unread_count }} unread</span>
+      {% endif %}
+    </h1>
+    <p class="cb-dash-subtitle">Stay updated with important banking activities.</p>
+  </div>
+
+  {% if notifications %}
+    <div class="cb-dash-quick-actions">
+      <form method="POST" action="{{ url_for('profile.mark_all_notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="cb-btn-quick-outline" style="border: 1px solid #D3E3FC;" {% if unread_count == 0 %}disabled{% endif %}>
+          Mark All as Read
+        </button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+<section class="cb-panel-card" aria-label="Notifications list">
+  {% if notifications %}
+    <div class="cb-notif-list">
+      {% for item in notifications %}
+        <article class="cb-notif-card {% if not item.is_read %}is-unread{% endif %}">
+          <div class="d-flex align-items-start gap-3 flex-grow-1 min-w-0">
+            <div class="cb-notif-icon cb-notif-icon--{{ item.icon_kind }}" aria-hidden="true">
+              {% if item.icon_kind == 'deposit' %}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              {% elif item.icon_kind == 'withdrawal' %}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+              {% elif item.icon_kind == 'transfer' %}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              {% elif item.icon_kind == 'security' %}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              {% else %}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              {% endif %}
+            </div>
+
+            <div class="min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <strong class="fs-6">{{ item.title }}</strong>
+                <span class="badge text-bg-light border">{{ item.notif_type }}</span>
+                {% if not item.is_read %}
+                  <span class="cb-unread-dot" title="Unread" aria-label="Unread notification"></span>
+                {% endif %}
+              </div>
+              <p class="mb-1 text-body-secondary small">{{ item.message }}</p>
+              <span class="text-muted" style="font-size: 0.76rem;" title="{{ item.formatted_datetime }}">
+                {{ item.relative_time }} • {{ item.formatted_datetime }}
+              </span>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            {% if not item.is_read %}
+              <form method="POST" action="{{ url_for('profile.mark_single_notification_read', notification_id=item.notification_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="cb-chip-btn">Mark as Read</button>
+              </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('profile.remove_single_notification', notification_id=item.notification_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="cb-chip-btn text-danger border-danger-subtle">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cb-empty-state">
+      <div class="cb-empty-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <h2 class="cb-empty-title">You're all caught up</h2>
+      <p class="cb-empty-desc">
+        Alerts for deposits, withdrawals, transfers, profile updates, and account security will appear here.
+      </p>
+      <a href="{{ url_for('dashboard.overview') }}" class="cb-btn-quick-primary">Back to Dashboard</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

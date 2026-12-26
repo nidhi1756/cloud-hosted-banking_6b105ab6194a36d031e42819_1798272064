@@ -1,0 +1,240 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Financial Analytics — {{ app_name }}{% endblock %}
+
+{% block dash_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banking.css') }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">Financial Analytics</h1>
+    <p class="cb-dash-subtitle">Insights into your banking activity.</p>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <form id="cbAnalyticsFilterForm" method="GET" action="{{ url_for('analytics.insights') }}" class="d-flex flex-wrap align-items-center gap-2">
+      <label for="cbAnalyticsPeriod" class="visually-hidden">Reporting period</label>
+      <select id="cbAnalyticsPeriod" name="period" class="cb-analytics-select">
+        {% for key, label in valid_periods.items() %}
+          <option value="{{ key }}" {% if range_info.period == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <div id="cbCustomRangeFields" class="d-flex flex-wrap align-items-center gap-2 {% if range_info.period != 'custom' %}d-none{% endif %}">
+        <input
+          type="date"
+          name="date_from"
+          aria-label="From date"
+          class="cb-analytics-date"
+          value="{{ range_info.date_from }}"
+        >
+        <input
+          type="date"
+          name="date_to"
+          aria-label="To date"
+          class="cb-analytics-date"
+          value="{{ range_info.date_to }}"
+        >
+        <button type="submit" class="cb-btn-quick-primary" style="border: none;">Apply</button>
+      </div>
+    </form>
+
+    <a
+      href="{{ url_for('analytics.export_report', period=range_info.period, date_from=range_info.date_from, date_to=range_info.date_to) }}"
+      class="cb-btn-quick-outline"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      Export CSV
+    </a>
+  </div>
+</div>
+
+{% if range_info.range_error %}
+  <div class="cb-bank-error" role="alert">{{ range_info.range_error }}</div>
+{% endif %}
+
+<!-- Financial Summary Cards -->
+<section class="cb-kpi-grid" aria-label="Financial analytics summary">
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--blue" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v18h18"></path>
+        <path d="m19 9-5 5-4-4-3 3"></path>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Transaction Volume</div>
+      <div class="cb-kpi-value">{{ summary.total_volume }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">{{ summary.transaction_count }} tx in {{ range_info.period_label }}</div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--green" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <polyline points="19 12 12 19 5 12"></polyline>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Deposits</div>
+      <div class="cb-kpi-value">{{ summary.total_deposits }}</div>
+      <div class="cb-kpi-trend">Money received (Inflow)</div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--red" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"></line>
+        <polyline points="5 12 12 5 19 12"></polyline>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Withdrawals</div>
+      <div class="cb-kpi-value">{{ summary.total_withdrawals }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">Direct spending outflow</div>
+    </div>
+  </article>
+
+  <article class="cb-kpi-card">
+    <div class="cb-kpi-icon cb-kpi-icon--purple" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+    </div>
+    <div class="cb-kpi-meta">
+      <div class="cb-kpi-label">Total Transfers</div>
+      <div class="cb-kpi-value">{{ summary.total_transfers }}</div>
+      <div class="cb-kpi-trend cb-kpi-trend--neutral">Sent {{ summary.transfers_sent }} • Recv {{ summary.transfers_received }}</div>
+    </div>
+  </article>
+</section>
+
+<!-- Three Chart Sections -->
+<section class="cb-analytics-grid" aria-label="Financial analytics charts">
+  <!-- 1. Transaction Trends -->
+  <article class="cb-panel-card">
+    <div class="cb-panel-header">
+      <h2 class="cb-panel-title">Transaction Trends</h2>
+      <span class="badge text-bg-light border">{{ range_info.period_label }}</span>
+    </div>
+    <div class="cb-analytics-chart-box">
+      <canvas id="cbTrendsLineChart" aria-label="Monthly transaction trends line chart"></canvas>
+    </div>
+  </article>
+
+  <!-- 2. Spending & Activity Breakdown -->
+  <article class="cb-panel-card">
+    <div class="cb-panel-header">
+      <h2 class="cb-panel-title">Spending Breakdown</h2>
+      <span class="badge text-bg-light border">Inflow vs Outflow</span>
+    </div>
+
+    <div class="cb-doughnut-layout">
+      <div class="cb-doughnut-box">
+        <canvas id="cbBreakdownDoughnutChart" aria-label="Spending and activity breakdown doughnut chart"></canvas>
+      </div>
+
+      <ul class="cb-breakdown-list">
+        {% for item in breakdown %}
+          <li>
+            <span class="cb-dot" style="background-color: {{ item.color }};"></span>
+            <div class="cb-breakdown-meta">
+              <span class="cb-breakdown-label">{{ item.label }}</span>
+              <span class="cb-breakdown-sub">{{ item.amount_formatted }}</span>
+            </div>
+            <strong class="cb-breakdown-pct">{{ item.percentage }}%</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <p class="cb-accounting-note">
+      <strong>Accounting definition:</strong> Deposits ({{ summary.total_deposits }}) and incoming transfers ({{ summary.transfers_received }}) are money received; withdrawals ({{ summary.total_withdrawals }}) and outgoing transfers ({{ summary.transfers_sent }}) are money sent/spent. Transfers are tracked separately from direct withdrawals.
+    </p>
+  </article>
+
+  <!-- 3. Monthly Summary -->
+  <article class="cb-panel-card">
+    <div class="cb-panel-header">
+      <h2 class="cb-panel-title">Monthly Summary</h2>
+      <span class="badge text-bg-light border">Deposits • Withdrawals • Count</span>
+    </div>
+    <div class="cb-analytics-chart-box">
+      <canvas id="cbMonthlySummaryBarChart" aria-label="Monthly summary bar chart"></canvas>
+    </div>
+  </article>
+</section>
+
+<!-- Suspicious Activity Indicator Section -->
+<section class="mt-4" aria-label="Suspicious transaction monitoring">
+  {% if suspicious_alerts %}
+    <div class="cb-panel-card">
+      <div class="cb-panel-header">
+        <div>
+          <h2 class="cb-panel-title text-warning-emphasis">Suspicious Activity Indicators ({{ suspicious_alerts|length }})</h2>
+          <p class="small text-muted mb-0">
+            Rule-based indicators flagged for human review. Alerts are potential anomalies, not confirmed fraud.
+          </p>
+        </div>
+        <span class="cb-status-badge cb-status-badge--pending">Human Review Recommended</span>
+      </div>
+
+      <div class="cb-table-wrap">
+        <table class="cb-tx-table">
+          <thead>
+            <tr>
+              <th>Transaction Ref</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Detection Reason</th>
+              <th>Review Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for alert in suspicious_alerts %}
+              <tr>
+                <td>
+                  <div class="cb-tx-id-code">{{ alert.reference_id }}</div>
+                  <div class="small text-muted">{{ alert.transaction_id }}</div>
+                </td>
+                <td>{{ alert.display_type }}</td>
+                <td class="fw-bold">{{ alert.amount_formatted }}</td>
+                <td>{{ alert.reason }}</td>
+                <td>
+                  <span class="cb-status-badge cb-status-badge--pending">{{ alert.review_status }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="cb-suspicious-clean-bar" role="status">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <span>No suspicious activity detected for {{ range_info.period_label }} ({{ range_info.date_from }} to {{ range_info.date_to }}).</span>
+    </div>
+  {% endif %}
+</section>
+
+<script id="cbAnalyticsChartData" type="application/json">{{ chart_payload | tojson }}</script>
+{% endblock %}
+
+{% block dash_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

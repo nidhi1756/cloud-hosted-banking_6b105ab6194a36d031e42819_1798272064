@@ -1,0 +1,26 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}{{ page_title }} — {{ app_name }}{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">{{ page_title }}</h1>
+    <p class="cb-dash-subtitle">Account {{ current_user.account_number }}</p>
+  </div>
+  <div class="cb-dash-quick-actions">
+    <a href="{{ url_for('dashboard.overview') }}" class="cb-btn-quick-outline">← Back to Dashboard</a>
+  </div>
+</div>
+
+<section class="cb-panel-card">
+  <div class="cb-empty-state">
+    <span class="cb-badge-pill mb-3">{{ phase }}</span>
+    <h2 class="cb-empty-title">{{ page_title }}</h2>
+    <p class="cb-empty-desc">
+      This section is protected and wired into the CloudBank navigation shell. Full functionality will be built in {{ phase }}.
+    </p>
+    <a href="{{ url_for('dashboard.overview') }}" class="cb-btn-quick-primary">Return to Dashboard</a>
+  </div>
+</section>
+{% endblock %}

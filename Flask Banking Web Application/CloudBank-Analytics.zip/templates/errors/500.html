@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/_brand_logo.html" import brand_logo %}
+
+{% block title %}Server Error — {{ app_name }}{% endblock %}
+
+{% block content %}
+<main class="cb-stub-shell">
+  <div class="cb-stub-card">
+    <div class="mb-3">{{ brand_logo(variant='dark', size=38) }}</div>
+    <span class="cb-badge-pill mb-3">500 ERROR</span>
+    <h1>Something Went Wrong</h1>
+    <p>An unexpected server error occurred. Please try again in a moment.</p>
+    <a href="{{ url_for('auth.index') }}" class="btn cb-btn-primary mt-2">Return to Home</a>
+  </div>
+</main>
+{% endblock %}

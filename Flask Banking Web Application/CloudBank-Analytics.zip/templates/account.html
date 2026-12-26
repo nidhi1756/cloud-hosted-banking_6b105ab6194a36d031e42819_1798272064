@@ -1,0 +1,50 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}My Account — {{ app_name }}{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">My Account</h1>
+    <p class="cb-dash-subtitle">Account summary and balance details for {{ current_user.full_name }}</p>
+  </div>
+  <div class="cb-dash-quick-actions">
+    <a href="{{ url_for('banking.deposit') }}" class="cb-btn-quick-primary">+ Deposit</a>
+    <a href="{{ url_for('banking.transfer') }}" class="cb-btn-quick-outline">Transfer</a>
+  </div>
+</div>
+
+<section class="cb-panel-card">
+  <div class="cb-panel-header">
+    <h2 class="cb-panel-title">Account Overview</h2>
+    <span class="cb-status-badge cb-status-badge--success">{{ account.status if account else 'ACTIVE' }}</span>
+  </div>
+
+  <div class="cb-account-grid">
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Account Holder</div>
+      <div class="cb-account-item-val">{{ current_user.full_name }}</div>
+    </div>
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Account Number</div>
+      <div class="cb-account-item-val">{{ current_user.account_number }}</div>
+    </div>
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Available Balance</div>
+      <div class="cb-account-item-val">{{ total_balance }}</div>
+    </div>
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Currency</div>
+      <div class="cb-account-item-val">{{ account.currency if account else 'INR' }}</div>
+    </div>
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Email Address</div>
+      <div class="cb-account-item-val">{{ current_user.email }}</div>
+    </div>
+    <div class="cb-account-item">
+      <div class="cb-account-item-label">Phone Number</div>
+      <div class="cb-account-item-val">{{ current_user.phone }}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}

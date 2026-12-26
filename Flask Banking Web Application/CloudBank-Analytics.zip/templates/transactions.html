@@ -1,0 +1,287 @@
+{% extends "layouts/app_shell.html" %}
+
+{% block title %}Transaction History — {{ app_name }}{% endblock %}
+
+{% block dash_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banking.css') }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="cb-dash-heading-row">
+  <div>
+    <h1 class="cb-dash-title">Transaction History</h1>
+    <p class="cb-dash-subtitle">Your recent transactions.</p>
+  </div>
+
+  <div class="cb-dash-quick-actions">
+    <a
+      href="{{ url_for('transactions.export_csv', q=filters.q, type=filters.type, date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort) }}"
+      class="cb-btn-quick-outline"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      Export CSV
+    </a>
+  </div>
+</div>
+
+<section class="cb-panel-card">
+  <!-- Type Filter Pills + Sort -->
+  <div class="cb-filter-bar">
+    <div class="cb-type-pills" role="group" aria-label="Filter by transaction type">
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type='all', date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort) }}"
+        class="cb-type-pill {% if filters.type == 'all' %}is-active{% endif %}"
+      >All</a>
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type='deposit', date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort) }}"
+        class="cb-type-pill {% if filters.type == 'deposit' %}is-active{% endif %}"
+      >Deposit</a>
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type='withdrawal', date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort) }}"
+        class="cb-type-pill {% if filters.type == 'withdrawal' %}is-active{% endif %}"
+      >Withdrawal</a>
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type='transfer', date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort) }}"
+        class="cb-type-pill {% if filters.type == 'transfer' %}is-active{% endif %}"
+      >Transfer</a>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-muted small fw-semibold">Sort:</span>
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type=filters.type, date_from=filters.date_from, date_to=filters.date_to, sort='desc') }}"
+        class="cb-chip-btn {% if filters.sort == 'desc' %}fw-bold{% endif %}"
+      >Newest First</a>
+      <a
+        href="{{ url_for('transactions.history', q=filters.q, type=filters.type, date_from=filters.date_from, date_to=filters.date_to, sort='asc') }}"
+        class="cb-chip-btn {% if filters.sort == 'asc' %}fw-bold{% endif %}"
+      >Oldest First</a>
+    </div>
+  </div>
+
+  <!-- Search + Date Filters Form -->
+  <form method="GET" action="{{ url_for('transactions.history') }}" class="cb-history-controls">
+    <input type="hidden" name="type" value="{{ filters.type }}">
+    <input type="hidden" name="sort" value="{{ filters.sort }}">
+
+    <div>
+      <label for="txSearch" class="cb-form-label">Search Transactions</label>
+      <input
+        id="txSearch"
+        name="q"
+        type="search"
+        class="cb-bank-input"
+        placeholder="Search by Transaction ID or description..."
+        value="{{ filters.q }}"
+      >
+    </div>
+
+    <div>
+      <label for="txDateFrom" class="cb-form-label">From Date</label>
+      <input
+        id="txDateFrom"
+        name="date_from"
+        type="date"
+        class="cb-bank-input"
+        value="{{ filters.date_from }}"
+      >
+    </div>
+
+    <div>
+      <label for="txDateTo" class="cb-form-label">To Date</label>
+      <input
+        id="txDateTo"
+        name="date_to"
+        type="date"
+        class="cb-bank-input"
+        value="{{ filters.date_to }}"
+      >
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="cb-btn-quick-primary" style="height: 46px; border: none;">Apply</button>
+      {% if has_filters %}
+        <a href="{{ url_for('transactions.history') }}" class="cb-btn-quick-outline" style="height: 46px;">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Transactions Table or Empty State -->
+  {% if transactions %}
+    <div class="cb-table-wrap">
+      <table class="cb-tx-table">
+        <thead>
+          <tr>
+            <th>Transaction ID</th>
+            <th>Date &amp; Time</th>
+            <th>Transaction Type</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+            <tr>
+              <td><span class="cb-tx-id-code">{{ tx.transaction_id }}</span></td>
+              <td>{{ tx.formatted_datetime }}</td>
+              <td>
+                <span class="cb-type-badge cb-type-badge--{{ tx.type_class }}">
+                  {{ tx.display_type }}
+                </span>
+              </td>
+              <td>{{ tx.description }}</td>
+              <td>
+                <span class="cb-amt-{{ tx.amt_class }}">{{ tx.signed_amount }}</span>
+              </td>
+              <td>
+                <span class="cb-status-badge cb-status-badge--{{ tx.status_class }}">
+                  {{ tx.status_label }}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="cb-chip-btn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#txDetailModal"
+                  data-tx-id="{{ tx.transaction_id }}"
+                  data-tx-ref="{{ tx.reference_id }}"
+                  data-tx-date="{{ tx.formatted_datetime }}"
+                  data-tx-type="{{ tx.display_type }}"
+                  data-tx-desc="{{ tx.description }}"
+                  data-tx-counterparty="{{ tx.counterparty_account }}"
+                  data-tx-amount="{{ tx.signed_amount }}"
+                  data-tx-status="{{ tx.status_label }}"
+                >View</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="cb-pagination-bar">
+      <div class="small text-muted">
+        Showing page <strong>{{ current_page }}</strong> of <strong>{{ total_pages }}</strong>
+        ({{ total_count }} transaction{{ '' if total_count == 1 else 's' }})
+      </div>
+
+      <nav aria-label="Transaction history pagination" class="d-flex gap-2">
+        {% if current_page > 1 %}
+          <a
+            href="{{ url_for('transactions.history', q=filters.q, type=filters.type, date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort, page=current_page - 1) }}"
+            class="cb-chip-btn"
+          >← Previous</a>
+        {% endif %}
+
+        {% if current_page < total_pages %}
+          <a
+            href="{{ url_for('transactions.history', q=filters.q, type=filters.type, date_from=filters.date_from, date_to=filters.date_to, sort=filters.sort, page=current_page + 1) }}"
+            class="cb-chip-btn"
+          >Next →</a>
+        {% endif %}
+      </nav>
+    </div>
+  {% else %}
+    <div class="cb-empty-state">
+      <div class="cb-empty-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <h2 class="cb-empty-title">
+        {% if has_filters %}No matching transactions found{% else %}No transactions yet{% endif %}
+      </h2>
+      <p class="cb-empty-desc">
+        {% if has_filters %}
+          Try adjusting your search keyword, date range, or transaction type filter.
+        {% else %}
+          Your deposits, withdrawals, and money transfers will appear here once recorded.
+        {% endif %}
+      </p>
+      {% if has_filters %}
+        <a href="{{ url_for('transactions.history') }}" class="cb-btn-quick-outline">Clear Filters</a>
+      {% else %}
+        <a href="{{ url_for('banking.deposit') }}" class="cb-btn-quick-primary">Make a Deposit</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<!-- Transaction Details Modal -->
+<div class="modal fade" id="txDetailModal" tabindex="-1" aria-labelledby="txDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 16px; border: 1px solid #E4ECF7;">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5 fw-bold" id="txDetailModalLabel">Transaction Details</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="cb-account-grid">
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Transaction ID</div>
+            <div class="cb-account-item-val cb-tx-id-code" id="modalTxId">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Reference ID</div>
+            <div class="cb-account-item-val cb-tx-id-code" id="modalTxRef">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Type</div>
+            <div class="cb-account-item-val" id="modalTxType">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Amount</div>
+            <div class="cb-account-item-val" id="modalTxAmount">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Date &amp; Time</div>
+            <div class="cb-account-item-val" id="modalTxDate">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Status</div>
+            <div class="cb-account-item-val" id="modalTxStatus">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Counterparty Account</div>
+            <div class="cb-account-item-val" id="modalTxCounterparty">—</div>
+          </div>
+          <div class="cb-account-item">
+            <div class="cb-account-item-label">Description</div>
+            <div class="cb-account-item-val" id="modalTxDesc">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block dash_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const modalEl = document.getElementById("txDetailModal");
+  if (!modalEl) return;
+  modalEl.addEventListener("show.bs.modal", (event) => {
+    const btn = event.relatedTarget;
+    if (!btn) return;
+    document.getElementById("modalTxId").textContent = btn.getAttribute("data-tx-id") || "—";
+    document.getElementById("modalTxRef").textContent = btn.getAttribute("data-tx-ref") || "—";
+    document.getElementById("modalTxType").textContent = btn.getAttribute("data-tx-type") || "—";
+    document.getElementById("modalTxAmount").textContent = btn.getAttribute("data-tx-amount") || "—";
+    document.getElementById("modalTxDate").textContent = btn.getAttribute("data-tx-date") || "—";
+    document.getElementById("modalTxStatus").textContent = btn.getAttribute("data-tx-status") || "—";
+    document.getElementById("modalTxCounterparty").textContent = btn.getAttribute("data-tx-counterparty") || "—";
+    document.getElementById("modalTxDesc").textContent = btn.getAttribute("data-tx-desc") || "—";
+  });
+});
+</script>
+{% endblock %}
